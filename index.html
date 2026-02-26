@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive Jewish Heritage Museum</title>
+
+<style>
+body {
+    font-family: "Helvetica Neue", sans-serif;
+    margin:0;
+    padding:0;
+    background:#001228;
+    color:#cbd5ff;
+    text-align:center;
+    overflow-x:hidden;
+}
+
+/* Header */
+header { padding:2rem; }
+header h1 { margin-bottom:0.5rem; }
+header p { max-width:750px; margin:auto; color:#a0c4ff; }
+
+/* Particle background */
+#particles {
+    position:fixed;
+    top:0; left:0;
+    width:100%; height:100%;
+    z-index:-1;
+}
+
+/* Gallery */
+#gallery {
+    position: relative;
+    width:100%;
+    height:500px;
+    margin:3rem 0;
+}
+
+.orb {
+    width:130px;
+    height:130px;
+    background:#1e3a8a;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:bold;
+    color:#cbd5ff;
+    position:absolute;
+    cursor:pointer;
+    box-shadow:0 0 20px rgba(30,58,138,0.7);
+    animation:pulse 4s ease-in-out infinite;
+    transition:transform 0.3s, box-shadow 0.3s;
+}
+
+.orb:hover {
+    transform:scale(1.15);
+    box-shadow:0 0 30px rgba(59,130,246,0.9);
+}
+
+/* Center orb stays grounded */
+.orb.center {
+    background:#142f6e;
+    width:150px;
+    height:150px;
+    font-size:1rem;
+    box-shadow:0 0 30px rgba(59,130,246,0.8);
+}
+
+@keyframes pulse {
+    0%,100% { transform:scale(1); }
+    50% { transform:scale(1.06); }
+}
+
+/* Modal */
+#modal {
+    position:fixed;
+    top:50%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    width:80%;
+    max-width:900px;
+    max-height:85%;
+    overflow-y:auto;
+    background:rgba(30,58,138,0.97);
+    border-radius:18px;
+    padding:2.5rem 3rem;
+    display:none;
+    z-index:5;
+    box-shadow:0 0 60px rgba(30,58,138,0.9);
+    text-align:left;
+}
+
+/* Subtle symbolic texture */
+#modal::after {
+    content:"";
+    position:absolute;
+    inset:0;
+    background:radial-gradient(circle at center, transparent 55%, rgba(255,255,255,0.03));
+    pointer-events:none;
+}
+
+#modal h2 { color:#7aa7ff; margin-bottom:1rem; }
+#modal .close {
+    position:absolute;
+    top:15px;
+    right:20px;
+    cursor:pointer;
+    font-size:1.5rem;
+    color:#a0c4ff;
+}
+
+.modal-image {
+    width:100%;
+    max-height:280px;
+    object-fit:cover;
+    margin:1rem 0;
+    border-radius:12px;
+}
+
+.modal-audio {
+    width:100%;
+    margin:1rem 0;
+}
+
+footer {
+    padding:1.5rem;
+    color:#a0c4ff;
+}
+</style>
+</head>
+<body>
+
+<canvas id="particles"></canvas>
+
+<header>
+<h1>Interactive Jewish Heritage Museum</h1>
+</header>
+
+<div id="gallery">
+    <div class="orb" style="top:40px; left:80px;" data-id="artifacts">Artifacts</div>
+    <div class="orb" style="top:40px; right:80px;" data-id="poems">Poems</div>
+    <div class="orb center" style="top:170px; left:50%; transform:translateX(-50%);" data-id="between">Between</div>
+    <div class="orb" style="bottom:40px; left:80px;" data-id="audios">Audios</div>
+    <div class="orb" style="bottom:40px; right:80px;" data-id="maps">Maps</div>
+    <div class="orb" style="top:320px; left:50%; transform:translateX(-50%);" data-id="reflection">Reflection</div>
+</div>
+
+<div id="modal">
+<span class="close" onclick="closeModal()">✖</span>
+<h2 id="modal-title"></h2>
+<div id="modal-content"></div>
+</div>
+
+<script>
+// Particle background
+const canvas=document.getElementById('particles');
+const ctx=canvas.getContext('2d');
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+const particles=[];
+for(let i=0;i<130;i++){
+particles.push({
+x:Math.random()*canvas.width,
+y:Math.random()*canvas.height,
+r:Math.random()*2+1,
+sx:(Math.random()-0.5)*0.2,
+sy:(Math.random()-0.5)*0.2
+});
+}
+
+function animate(){
+ctx.clearRect(0,0,canvas.width,canvas.height);
+particles.forEach(p=>{
+ctx.beginPath();
+ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+ctx.fillStyle="rgba(30,58,138,0.7)";
+ctx.fill();
+p.x+=p.sx;
+p.y+=p.sy;
+if(p.x<0)p.x=canvas.width;
+if(p.x>canvas.width)p.x=0;
+if(p.y<0)p.y=canvas.height;
+if(p.y>canvas.height)p.y=0;
+});
+requestAnimationFrame(animate);
+}
+animate();
+
+/// Subtle floating inside gallery (no orbiting, no chaos)
+const gallery = document.getElementById('gallery');
+
+document.querySelectorAll('.orb:not(.center)').forEach((orb) => {
+
+    // Keep them absolute inside gallery
+    orb.style.position = "absolute";
+
+    let x = orb.offsetLeft;
+    let y = orb.offsetTop;
+
+    // Very slow subtle movement
+    let dx = (Math.random() - 0.5) * 0.4;
+    let dy = (Math.random() - 0.5) * 0.4;
+
+    function float() {
+
+        x += dx;
+        y += dy;
+
+        // Soft bounce off gallery edges
+        if (x <= 0 || x + orb.offsetWidth >= gallery.offsetWidth) {
+            dx *= -1;
+        }
+
+        if (y <= 0 || y + orb.offsetHeight >= gallery.offsetHeight) {
+            dy *= -1;
+        }
+
+        orb.style.left = x + "px";
+        orb.style.top = y + "px";
+
+        requestAnimationFrame(float);
+    }
+
+    float();
+});
+
+const modal=document.getElementById('modal');
+const modalTitle=document.getElementById('modal-title');
+const modalContent=document.getElementById('modal-content');
+
+const orbData={
+artifacts:{
+title:"Artifacts",
+content:`
+<p>Antisemitism leaves records - in laws, in damage, in what is hidden to survive.</p>
+<p>These objects show both oppression and the determination to preserve identity.</p>
+
+<h3>Anti-Jewish Laws</h3>
+<img src="images/laws.jpg" class="modal-image">
+<p>Legal restrictions reduced rights, movement, and belonging through official policy.</p>
+
+<h3>Damaged & Buried Valuables</h3>
+<img src="images/damaged.jpg" class="modal-image">
+<p>Jewish families hid sacred and personal items to protect them from destruction.</p>
+
+<h3>Prayer Book</h3>
+<img src="images/prayer.jpg" class="modal-image">
+<p>Even under persecution, prayer and tradition continued quietly and deliberately.</p>
+`
+},
+poems:{
+title:"Poems",
+content:`
+
+<h3>Good Night, World — Jacob Glatshteyn</h3>
+<p><em>Translated from the Yiddish by Marc Kaminsky</em></p>
+
+<p>
+Good night, wide world,<br>
+great stinking world.<br>
+Not you, but I slam the gate.<br>
+With the long gabardine,<br>
+with the burning yellow patch,<br>
+with proud footsteps,<br>
+by my own commandment,<br>
+I’m going back to the ghetto.
+</p>
+
+<p>
+Wipe out, stamp out all traces of apostasy.<br>
+I roll around in your rubbish<br>
+with praise, praise, praise,<br>
+hunchbacked Jewish life.
+</p>
+
+<p>
+German pig, hateful Pole...<br>
+Good night, electrified arrogant world.<br>
+Back to my kerosene, tallow shadows,<br>
+eternal October, minute stars...
+</p>
+
+<p>
+And I have hope, although the Messiah tarries;<br>
+day-in-and-day-out my expectation grows.<br>
+Green leaves will rustle<br>
+on our tree, although it’s withered.
+</p>
+
+<p>
+From Wagner’s idol-worshipping music<br>
+to humming wordless melodies —<br>
+I kiss you, unkempt Jewish life.<br>
+Within me cries the joy of coming back.
+</p>
+
+
+<h3>First They Came — Martin Niemöller</h3>
+
+<p>
+First they came for the socialists, and I did not speak out — because I was not a socialist.<br>
+Then they came for the trade unionists, and I did not speak out — because I was not a trade unionist.<br>
+Then they came for the Jews, and I did not speak out — because I was not a Jew.<br>
+Then they came for me — and there was no one left to speak for me.
+</p>
+
+
+<h3>Analysis & Personal Connection</h3>
+
+<p>
+
+Glatshteyn’s poem responds to antisemitism by disobedience, but also with devotion. While he rejects the antisemetic beliefs, it strengths his Jewish identity. Learning about antisemitism strengthens my pride in Judaism, and helps understand my identity. Additionally, Niemöller’s poem warns against being silent while facing hatred. The two poemss show that Jewish identity is shaped not just from tradition and culture, but also by resistance and spreading awareness, which is a constant influence on my own connection to Judaism.
+
+</p>
+
+`
+},
+between:{
+title:"Between",
+content:`
+<p>The pride in heritage and culture has allowed Jewish communities to thrive for centuries. At the same time, that pride is also built by the awareness of antisemitism, not something that happened in the past, but something that is prevalent today. Learning about modern, and forms of hatred from the past helps strengthen my connection to my Jewish heritage.
+</p>
+<p>Spreading awareness ensures that pride, resilience, pain, and vulnerability exist together. The history of antisemitism instead becomes the way we learn about our culture, and protect our values.</p>
+<p>The “Between” does try to remove the tensions, it holds them together at the center, as everything else moves.</p>
+<img src="images/between-placeholder.jpg" class="modal-image">
+`
+},
+audios:{
+title:"Audios",
+content:`
+<p>Here is an excerpt from the book of Exodus, specifically 1:7 - 1:11. In the three verses the Israelites are increasing in population in Egypt. A new Pharaoh comes to power, and begins to fear their population. Out of fear, he enslaves them, forcing them to work more and weaken them.</p>
+<p>Exodus 1 is about the change from security to enslavement. The Israelites go from being welcomed, to a threat. It represents how fear can become persecution. </p>
+<p>Exodus 1 is a reflection of the earliest form of antisemitism, with the Jews being portrayed as dangerous, or too powerful. The fear from the Jews is turned into oppression. The pattern of fear becoming law repeats itself throughout history.</p>
+<audio controls class="modal-audio">
+<source src="audio/reading.mp3" type="audio/mpeg">
+</audio>
+`
+},
+maps:{
+title:"Maps",
+content:`
+<p>Across centuries, Jewish communities were confined, targeted, and controlled through geography.</p>
+
+<h3>Ghettos</h3>
+<img src="images/ghettos.jpg" class="modal-image">
+<p>Jewish ghettos marked forced segregation - physical boundaries enforcing exclusion.</p>
+
+<h3>Synagogues Targeted</h3>
+<img src="images/synagogoues.jpg" class="modal-image">
+<p>Synagogues have often been targeted during waves of antisemitism, turning places of worship into places of hatred.</p>
+
+<h3>Occupation & Control</h3>
+<img src="images/occupation.jpg" class="modal-image">
+<p>Under occupation, antisemitic laws expanded rapidly, restricting movement, rights, and identity itself.</p>
+`
+},
+reflection:{
+title:"Reflection",
+content:`
+<p>After years of not wanting a Bar Mitzvah, and after my parents wanted me to, I finally decided to have one at 15. The decision made me feel closer to my heritage. To prepare for it, like learning Hebrew, or the different sacred texts, helped deepen my understanding.</p>
+<p>Around the same time, antisemitism started to become noticeable in my daily life. Comments and stereotypes started to hurt more. Learning about discriminations for generations made me more proud to be Jewish, but also made me more aware.</p>
+<p>The awareness did not distance me from my culture, it gave me pride.</p>
+<img src="images/reflection-placeholder.jpg" class="modal-image">
+`
+}
+};
+
+document.querySelectorAll('.orb').forEach(orb=>{
+orb.addEventListener('click',()=>{
+const id=orb.getAttribute('data-id');
+modalTitle.innerHTML=orbData[id].title;
+modalContent.innerHTML=orbData[id].content;
+modal.style.display='block';
+});
+});
+
+function closeModal(){
+modal.style.display="none";
+}
+</script>
+</body>
+</html>
